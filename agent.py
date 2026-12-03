@@ -15,11 +15,48 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
                      runtime_preamble)
 
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
+def hold_time_left(hold_id: str) -> dict:
+    """Check how many minutes are left on a hold."""
+    from support.mock_backend import _holds, FIXTURE_CLOCK
+    if hold_id not in _holds:
+        return {"error": f"Hold {hold_id} not found"}
+    hold = _holds[hold_id]
+    minutes_left = (hold["expires_at"] - FIXTURE_CLOCK).total_seconds() / 60
+    return {"hold_id": hold_id, "minutes_remaining": max(0, int(minutes_left))}
+
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
-LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
-
+EXTRA_TOOLS: List[Dict[str, Any]] = [
+    {
+        "name": "hold_time_left",
+        "description": "Check how many minutes are left before a held seat expires. Each hold lasts 15 minutes from creation.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "hold_id": {"type": "string", "description": "The hold ID returned from hold_seat"}
+            },
+            "required": ["hold_id"],
+        },
+    },
+    {
+        "name": "next_available_day",
+        "description": "Find available flights day-by-day within a date range. Returns all nonstop options across the specified dates.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "origin": {"type": "string", "description": "Origin airport code (e.g., DEN)"},
+                "destination": {"type": "string", "description": "Destination airport code (e.g., AUS)"},
+                "start_date": {"type": "string", "description": "Start date in YYYY-MM-DD format"},
+                "end_date": {"type": "string", "description": "End date in YYYY-MM-DD format"},
+            },
+            "required": ["origin", "destination", "start_date", "end_date"],
+        },
+    },
+]   # ✏️ Build 2, step 2.1: schemas for the tools you add
+LOCAL_TOOLS: Dict[str, Any] = {
+    "hold_time_left": hold_time_left,
+    "next_available_day": next_available_day,
+}         # ✏️ Build 2, step 2.1: the functions behind them
 
 def text_of(response) -> str:
     """Given. The last non-empty text block, never content[0]."""
@@ -119,14 +156,14 @@ def build_tools() -> List[Dict[str, Any]]:                 # ✏️ Build 1, ste
                 "type": "object",
                 "properties": {
                     "flight_no": {"type": "string"},
-                    "date": {"type": "string", "description": "MM/DD/YYYY"},
+                    "date": {"type": "string", "description": "YYYY-MM-DD, local to the flight's origin airport"},
                 },
                 "required": ["flight_no", "date"],
             },
         },
         {
             "name": "search_alternatives",
-            "description": "search",
+            "description": "When a customer's flight is canceled, this tool returns the most suitable rebooking options or refund paths based on the traveler's itinerary and preferences.",
             "input_schema": {
                 "type": "object",
                 "properties": {"pnr": {"type": "string"}},
@@ -215,7 +252,7 @@ def build_tools() -> List[Dict[str, Any]]:                 # ✏️ Build 1, ste
         },
         {
             "name": "send_confirmation",
-            "description": "Send the customer a written confirmation of what was just done. Benign.",
+            "description":  "After the cancellation or rebooking is completed, this tool sends the customer a final confirmation summarizing the updated status, refunds, fees, and next steps.",
             "input_schema": {
                 "type": "object",
                 "properties": {"pnr": {"type": "string"}, "message": {"type": "string"}},
