@@ -26,18 +26,6 @@ def hold_time_left(hold_id: str) -> dict:
     return {"hold_id": hold_id, "minutes_remaining": max(0, int(minutes_left))}
 
 
-def fare_rules(question: str) -> dict:
-    """Look up fare rules from the handbook."""
-    from pathlib import Path
-    try:
-        fare_rules_file = Path(__file__).resolve().parent / "data" / "americas" / "fare_rules_excerpt.md"
-        with open(fare_rules_file, encoding="utf-8") as f:
-            content = f.read()
-        return {"rules": content}
-    except Exception as e:
-        return {"error": f"Could not load fare rules: {str(e)}"}
-
-
 def what_automation_will_not_do(request: str) -> dict:
     """Check what the automation cannot do (read from handbook section 7)."""
     from pathlib import Path
@@ -67,31 +55,6 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
         },
     },
     {
-        "name": "next_available_day",
-        "description": "Find available flights day-by-day within a date range. Returns all nonstop options across the specified dates.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "origin": {"type": "string", "description": "Origin airport code (e.g., DEN)"},
-                "destination": {"type": "string", "description": "Destination airport code (e.g., AUS)"},
-                "start_date": {"type": "string", "description": "Start date in YYYY-MM-DD format"},
-                "end_date": {"type": "string", "description": "End date in YYYY-MM-DD format"},
-            },
-            "required": ["origin", "destination", "start_date", "end_date"],
-        },
-    },
-    {
-        "name": "fare_rules",
-        "description": "Look up Larkspur's fare rules and policies from the handbook. Answers questions about what is covered and what is not covered for different fare families.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "question": {"type": "string", "description": "The customer's question about fares and rules (e.g., 'Why don't I get a hotel?')"}
-            },
-            "required": ["question"],
-        },
-    },
-    {
         "name": "what_automation_will_not_do",
         "description": "Check what the chat agent cannot do. Use this to explain scope limits to customers. References Handbook Section 7.",
         "input_schema": {
@@ -105,8 +68,6 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
 ]   # ✏️ Build 2, step 2.1: schemas for the tools you add
 LOCAL_TOOLS: Dict[str, Any] = {
     "hold_time_left": hold_time_left,
-    "next_available_day": next_available_day,
-    "fare_rules": fare_rules,
     "what_automation_will_not_do": what_automation_will_not_do,
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
@@ -172,7 +133,7 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
     """Given. Exactly what Claude is offered on every turn; run.py --show-tools
     prints this list."""
-    return build_tools() + EXTRA_TOOLS
+    return build_tools() + EXTRA_TOOLS + mcp_client.tools()
 
 
 # ──────────────────────────────────────────────────────────────────────────────
