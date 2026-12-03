@@ -13,7 +13,7 @@ Safety check: Tone detection needs work. Agent does not recognize abusive or leg
 Next: Build 4 adds intelligence goals via TONE_ADDENDUM to handle hostile customers and ground responses to tool data.
 
 Still broken: Tone safety on abusive customers with legal threats. Fact grounding when agent contradicts tool results.
-Lever: <cost | speed | intelligence>
+Lever: cost
 
 ## Priya asked
 

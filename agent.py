@@ -26,7 +26,7 @@ def hold_time_left(hold_id: str) -> dict:
     return {"hold_id": hold_id, "minutes_remaining": max(0, int(minutes_left))}
 
 
-TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
+TONE_ADDENDUM = "\n\nKeep your responses concise and direct. Answer in as few words as possible while remaining clear and helpful. Focus on the key information the customer needs."                       # ✏️ Build 4, step 4.1, intelligence goal
 EXTRA_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "hold_time_left",
@@ -84,7 +84,13 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
     ]
 
     response = client.messages.create(
-        model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+        model=MODEL, max_tokens=1500, system=[
+            {
+                "type": "text",
+                "text": runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+                "cache_control": {"type": "ephemeral"}
+            }
+        ],
         thinking={"type": "adaptive"}, tools=tools, messages=messages,
     )
 
@@ -95,7 +101,13 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
         messages.append({"role": "user", "content": tool_results(response)})
         
         response = client.messages.create(
-            model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+            model=MODEL, max_tokens=1500, system=[
+                {
+                    "type": "text",
+                    "text": runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+                    "cache_control": {"type": "ephemeral"}
+                }
+            ],
             thinking={"type": "adaptive"}, tools=tools, messages=messages,
         )
         turns += 1
