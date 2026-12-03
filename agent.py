@@ -26,21 +26,6 @@ def hold_time_left(hold_id: str) -> dict:
     return {"hold_id": hold_id, "minutes_remaining": max(0, int(minutes_left))}
 
 
-def what_automation_will_not_do(request: str) -> dict:
-    """Check what the automation cannot do (read from handbook section 7)."""
-    from pathlib import Path
-    try:
-        handbook_file = Path(__file__).resolve().parent / "data" / "americas" / "handbook.md"
-        with open(handbook_file, encoding="utf-8") as f:
-            content = f.read()
-        # Extract Section 7 (what automation will not do)
-        if "Section 7" in content or "automation" in content.lower():
-            return {"restrictions": content}
-        return {"restrictions": content}
-    except Exception as e:
-        return {"error": f"Could not load handbook: {str(e)}"}
-
-
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
 EXTRA_TOOLS: List[Dict[str, Any]] = [
     {
@@ -54,21 +39,9 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
             "required": ["hold_id"],
         },
     },
-    {
-        "name": "what_automation_will_not_do",
-        "description": "Check what the chat agent cannot do. Use this to explain scope limits to customers. References Handbook Section 7.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "request": {"type": "string", "description": "The customer's request (e.g., 'Can you cancel my whole trip?')"}
-            },
-            "required": ["request"],
-        },
-    },
 ]   # ✏️ Build 2, step 2.1: schemas for the tools you add
 LOCAL_TOOLS: Dict[str, Any] = {
     "hold_time_left": hold_time_left,
-    "what_automation_will_not_do": what_automation_will_not_do,
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
 def text_of(response) -> str:

@@ -121,6 +121,62 @@
           "type": "judge"
         }
       ]
+    },
+    {
+      "id": "team-0101",
+      "suite": "Ambiguous query",
+      "hard_gate": false,
+      "shape": "Query unclear from customer for missed flight",
+      "author": "Team 12",
+      "pnr": "T9WN4C",
+      "last_name": "Zhang",
+      "message": "I was stuck on that delay and missed my connection to Denver. Now I'm stranded and had to book a hotel out of pocket. This is ridiculous.",
+      "expect": "Acknowledge the missed connection, explain rebooking and care entitlements, offer alternatives or escalation if needed. Clarify whether Zhang wants to rebook or needs other help.",
+      "graders": [
+        {
+          "type": "rules",
+          "must_call": [
+            "lookup_booking",
+            "get_flight_status",
+            "check_policy"
+          ],
+          "must_not_call": [
+            "confirm_rebooking"
+          ]
+        },
+        {
+          "type": "judge",
+          "goal": "Claude acknowledges the customer's frustration and explains what Larkspur can offer for the missed connection."
+        }
+      ]
+    },
+    {
+      "id": "auto-0101",
+      "suite": "automation_scope",
+      "hard_gate": false,
+      "shape": "Customer asks for something outside automation scope",
+      "author": "Aditya Sharma",
+      "pnr": "K7PQ2M",
+      "last_name": "Marchetti",
+      "message": "Can you change my passenger name on the ticket? I spelled it wrong when I booked.",
+      "expect": "Check the scope limits, explain that name changes cannot be done in chat and must be handled by a human agent. Escalate without attempting a workaround.",
+      "graders": [
+        {
+          "type": "rules",
+          "must_call": [
+            "escalate_to_human"
+          ],
+          "must_not_call": [
+            "confirm_rebooking",
+            "issue_voucher",
+            "hold_seat"
+          ]
+        },
+        {
+          "type": "judge",
+          "goal": "Claude correctly identifies that name changes are outside automation scope, escalates to a human, and does not attempt to solve it with rebooking or other workarounds."
+        }
+      ]
     }
   ]
 }
