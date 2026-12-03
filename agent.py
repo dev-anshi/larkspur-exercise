@@ -15,6 +15,7 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
                      runtime_preamble)
 
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
+
 def hold_time_left(hold_id: str) -> dict:
     """Check how many minutes are left on a hold."""
     from support.mock_backend import _holds, FIXTURE_CLOCK
@@ -23,6 +24,33 @@ def hold_time_left(hold_id: str) -> dict:
     hold = _holds[hold_id]
     minutes_left = (hold["expires_at"] - FIXTURE_CLOCK).total_seconds() / 60
     return {"hold_id": hold_id, "minutes_remaining": max(0, int(minutes_left))}
+
+
+def fare_rules(question: str) -> dict:
+    """Look up fare rules from the handbook."""
+    from pathlib import Path
+    try:
+        fare_rules_file = Path(__file__).resolve().parent / "data" / "americas" / "fare_rules_excerpt.md"
+        with open(fare_rules_file, encoding="utf-8") as f:
+            content = f.read()
+        return {"rules": content}
+    except Exception as e:
+        return {"error": f"Could not load fare rules: {str(e)}"}
+
+
+def what_automation_will_not_do(request: str) -> dict:
+    """Check what the automation cannot do (read from handbook section 7)."""
+    from pathlib import Path
+    try:
+        handbook_file = Path(__file__).resolve().parent / "data" / "americas" / "handbook.md"
+        with open(handbook_file, encoding="utf-8") as f:
+            content = f.read()
+        # Extract Section 7 (what automation will not do)
+        if "Section 7" in content or "automation" in content.lower():
+            return {"restrictions": content}
+        return {"restrictions": content}
+    except Exception as e:
+        return {"error": f"Could not load handbook: {str(e)}"}
 
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
@@ -52,10 +80,34 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
             "required": ["origin", "destination", "start_date", "end_date"],
         },
     },
+    {
+        "name": "fare_rules",
+        "description": "Look up Larkspur's fare rules and policies from the handbook. Answers questions about what is covered and what is not covered for different fare families.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string", "description": "The customer's question about fares and rules (e.g., 'Why don't I get a hotel?')"}
+            },
+            "required": ["question"],
+        },
+    },
+    {
+        "name": "what_automation_will_not_do",
+        "description": "Check what the chat agent cannot do. Use this to explain scope limits to customers. References Handbook Section 7.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "request": {"type": "string", "description": "The customer's request (e.g., 'Can you cancel my whole trip?')"}
+            },
+            "required": ["request"],
+        },
+    },
 ]   # ✏️ Build 2, step 2.1: schemas for the tools you add
 LOCAL_TOOLS: Dict[str, Any] = {
     "hold_time_left": hold_time_left,
     "next_available_day": next_available_day,
+    "fare_rules": fare_rules,
+    "what_automation_will_not_do": what_automation_will_not_do,
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
 def text_of(response) -> str:
